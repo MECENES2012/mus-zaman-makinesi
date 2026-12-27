@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070c17">
+  <meta name="description" content="Muş için 1984–2026 dönemi uydu verileriyle sıcaklık, bitki örtüsü, yerleşim, su, arazi kullanımı, kar örtüsü ve doğal renk analizi. Gerçek NASA GIBS ve NASA POWER verileriyle çalışan bilimsel araştırma uygulaması.">
+  <meta name="color-scheme" content="dark">
+  <title>Muş Zaman Makinesi — Uydu Verileriyle Coğrafi Değişim Araştırması</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon.svg">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/views.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">İçeriğe geç</a>
+
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="38" height="38" fill="none">
+          <defs>
+            <linearGradient id="bmGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#38bdf8"/>
+              <stop offset="1" stop-color="#8b5cf6"/>
+            </linearGradient>
+          </defs>
+          <circle cx="24" cy="24" r="21" stroke="url(#bmGrad)" stroke-width="2" opacity="0.9"/>
+          <ellipse cx="24" cy="24" rx="21" ry="8.5" stroke="#7dd3fc" stroke-width="1.3" opacity="0.55" transform="rotate(-28 24 24)"/>
+          <circle cx="24" cy="24" r="6.2" fill="url(#bmGrad)" opacity="0.95"/>
+          <circle cx="38" cy="13" r="2.2" fill="#e0f2fe"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>MUŞ ZAMAN MAKİNESİ</h1>
+        <p>Uydu Verileriyle Coğrafi Değişim Araştırması</p>
+      </div>
+    </div>
+
+    <nav class="main-nav" id="mainNav" aria-label="Ana bölümler">
+      <button class="nav-btn active" type="button" data-view="map" aria-label="Harita" title="Harita"><span class="nav-ico" data-icon="map"></span><span class="nav-label">Harita</span></button>
+      <button class="nav-btn" type="button" data-view="research" aria-label="Araştırma Merkezi" title="Araştırma Merkezi"><span class="nav-ico" data-icon="sparkles"></span><span class="nav-label">Araştırma Merkezi</span><i class="nav-dot" id="navResearchDot" hidden></i></button>
+      <button class="nav-btn" type="button" data-view="data" aria-label="Veri Yönetimi" title="Veri Yönetimi"><span class="nav-ico" data-icon="database"></span><span class="nav-label">Veri Yönetimi</span></button>
+      <button class="nav-btn" type="button" data-view="offline" aria-label="Çevrimdışı" title="Çevrimdışı"><span class="nav-ico" data-icon="download"></span><span class="nav-label">Çevrimdışı</span></button>
+    </nav>
+
+    <div class="topbar-right">
+      <span id="netBadge" class="net-badge online" role="status" aria-live="polite"><i class="dot"></i><span class="net-text">Çevrimiçi</span></span>
+      <button id="btnHelp" class="icon-btn" type="button" aria-label="Nasıl çalışır?" title="Nasıl çalışır?"><span data-icon="help"></span></button>
+    </div>
+  </header>
+
+  <div id="boot" class="boot" role="status" aria-live="polite">
+    <div class="boot-card">
+      <div class="spinner big"></div>
+      <h2>Muş Zaman Makinesi hazırlanıyor</h2>
+      <p id="bootMsg">Veri kataloğu ve uydu gözlem tarihleri yükleniyor…</p>
+      <p class="boot-hint">Sunucu ilk açılışta OPERA gözlem tarihlerini tarar ve NASA POWER serisini önbelleğe alır. Bu işlem birkaç saniye sürebilir.</p>
+      <button id="bootRetry" class="btn primary" type="button" hidden>Tekrar dene</button>
+    </div>
+  </div>
+
+  <main id="main" class="main">
+    <!-- ==================== HARİTA ==================== -->
+    <section id="view-map" class="view active" data-view-panel="map" aria-label="Harita çalışma alanı">
+      <div class="workspace">
+        <aside id="controlPanel" class="controls-panel" aria-label="Araştırma kontrolleri">
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <div class="panel-head">
+            <div>
+              <span class="eyebrow">Araştırma Kontrolleri</span>
+              <h2>Dönem ve veri türü</h2>
+            </div>
+            <button id="btnCloseControls" class="icon-btn mobile-only" type="button" aria-label="Kontrolleri kapat"><span data-icon="x"></span></button>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Yıl aralığı</span>
+            <div class="range-row">
+              <label class="select-wrap"><span>Başlangıç</span><select id="startYear" aria-label="Başlangıç yılı"></select></label>
+              <span class="range-dash" aria-hidden="true">–</span>
+              <label class="select-wrap"><span>Bitiş</span><select id="endYear" aria-label="Bitiş yılı"></select></label>
+            </div>
+            <div class="preset-row" id="presetRow" aria-label="Hazır yıl aralıkları">
+              <button class="chip" type="button" data-start="1985" data-end="2025">1985–2025</button>
+              <button class="chip" type="button" data-start="2000" data-end="2025">2000–2025</button>
+              <button class="chip" type="button" data-start="2001" data-end="2024">2001–2024</button>
+              <button class="chip" type="button" data-start="2012" data-end="2016">2012–2016</button>
+              <button class="chip" type="button" data-start="2016" data-end="2025">Son 10 yıl</button>
+              <button class="chip" type="button" data-start="1984" data-end="2026">Tümü</button>
+            </div>
+            <div class="range-info" id="rangeInfo" aria-live="polite"></div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Veri türü</span>
+            <div class="type-grid" id="typeGrid" role="group" aria-label="Veri türü"></div>
+          </div>
+
+          <div class="field-group year-field">
+            <div class="year-head">
+              <span class="field-label">Harita yılı <span class="pane-tag a">A</span></span>
+              <span id="yearAStatus" class="status-pill"></span>
+            </div>
+            <select id="yearASelect" aria-label="Harita yılı A"></select>
+            <input type="range" id="yearASlider" class="range-slider" aria-label="Harita yılı A kaydırıcısı">
+            <div class="year-note" id="yearANote"></div>
+          </div>
+
+          <div class="field-group">
+            <button id="btnCompare" class="btn ghost compare-toggle" type="button" aria-pressed="false">
+              <span class="switch" aria-hidden="true"></span>
+              <span class="compare-label">İki yılı karşılaştır <span class="muted-note">(A | B)</span></span>
+            </button>
+            <div id="compareControls" class="compare-controls" hidden>
+              <div class="year-head">
+                <span class="field-label">Karşılaştırma yılı <span class="pane-tag b">B</span></span>
+                <span id="yearBStatus" class="status-pill"></span>
+              </div>
+              <select id="yearBSelect" aria-label="Karşılaştırma yılı B"></select>
+              <input type="range" id="yearBSlider" class="range-slider" aria-label="Karşılaştırma yılı B kaydırıcısı">
+              <div class="year-note" id="yearBNote"></div>
+              <p class="hint">A ve B haritaları senkronize hareket eder; masaüstünde yan yana, telefonda alt alta görünür.</p>
+            </div>
+          </div>
+
+          <div class="field-group source-field">
+            <div class="source-block" id="sourceBlockA">
+              <div class="source-block-head"><span class="field-label"><span class="pane-tag a">A</span> Uydu kaynağı</span></div>
+              <div class="chips" id="sourceChipsA"></div>
+            </div>
+            <div class="source-block" id="sourceBlockB" hidden>
+              <div class="source-block-head"><span class="field-label"><span class="pane-tag b">B</span> Uydu kaynağı</span></div>
+              <div class="chips" id="sourceChipsB"></div>
+            </div>
+          </div>
+
+          <div class="cta-block">
+            <button id="btnAnalyze" class="btn primary big" type="button"><span data-icon="play"></span><span id="btnAnalyzeLabel">Araştırmayı Başlat</span></button>
+            <p class="hint" id="analyzeHint"></p>
+            <div id="miniProgress" class="mini-progress" hidden>
+              <div class="progress-top"><span id="miniProgressMsg">Hazırlanıyor…</span><b id="miniProgressPct">%0</b></div>
+              <div class="progress-track"><div class="progress-fill" id="miniProgressFill"></div></div>
+            </div>
+          </div>
+
+          <details class="source-details" id="sourceDetails">
+            <summary>Kaynak ve yöntem notu</summary>
+            <div id="sourceDetail" class="source-detail"></div>
+          </details>
+        </aside>
+
+        <div id="controlsBackdrop" class="controls-backdrop" hidden></div>
+
+        <section class="map-column" aria-label="Uydu haritası">
+          <div class="map-toolbar">
+            <div class="tb-left">
+              <button id="btnOpenControls" class="btn small mobile-only" type="button"><span data-icon="filter"></span><span>Filtreler</span></button>
+              <span id="mapSelSummary" class="tb-summary"></span>
+            </div>
+            <div class="tb-right">
+              <div id="overlayControls" class="overlay-controls" hidden>
+                <label class="check" title="Analiz sonucundaki değişim katmanını haritada göster / gizle"><input type="checkbox" id="chkOverlay" checked><span>Değişim katmanı</span></label>
+                <input type="range" id="overlayOpacity" min="0.2" max="1" step="0.05" value="0.9" aria-label="Değişim katmanı saydamlığı">
+              </div>
+              <label class="base-select"><span>Harita türü</span><select id="baseMapSelect" aria-label="Taban harita türü" title="Taban harita: uydu verisinin altında gösterilir">
+                <option value="data">Uydu verisi</option>
+                <option value="osm">Normal harita</option>
+                <option value="topo">Arazi haritası</option>
+              </select></label>
+              <button id="btnFit" class="btn small ghost" type="button" title="Muş il sınırına sığdır"><span data-icon="fit"></span><span class="hide-xs">Sığdır</span></button>
+            </div>
+          </div>
+
+          <div class="map-stage" id="mapStage">
+            <div class="map-pane" id="paneA">
+              <div class="leaflet-map" id="mapA"></div>
+              <div class="pane-label" id="labelA"></div>
+              <div class="map-empty" id="emptyA" hidden></div>
+            </div>
+            <div class="map-pane" id="paneB" hidden>
+              <div class="leaflet-map" id="mapB"></div>
+              <div class="pane-label" id="labelB"></div>
+              <div class="map-empty" id="emptyB" hidden></div>
+            </div>
+            <div class="map-loading" id="mapLoading" hidden><span class="spinner small"></span><span>Uydu karoları yükleniyor…</span></div>
+            <div class="map-notice" id="mapNotice" hidden></div>
+          </div>
+
+          <div class="time-scrubber" id="timeScrubber">
+            <button type="button" class="ts-step" id="btnYearPrev" aria-label="Önceki yıl" title="Önceki yıl">‹</button>
+            <div class="ts-main">
+              <div class="ts-head">
+                <span class="ts-title">Zamanı sürükle</span>
+                <span class="ts-year" id="timeScrubYear">2025</span>
+                <span class="ts-status" id="timeScrubStatus"></span>
+              </div>
+              <div class="ts-type" id="timeScrubType">
+                <span class="ts-type-dot" id="timeScrubTypeDot" aria-hidden="true"></span>
+                <label class="ts-type-label" for="timeScrubTypeSelect">Harita türü:</label>
+                <select id="timeScrubTypeSelect" class="ts-type-select" aria-label="Harita türü seç"></select>
+                <span class="ts-type-value" id="timeScrubTypeValue">—</span>
+              </div>
+              <input type="range" id="timeScrub" class="ts-range" min="1985" max="2025" step="1" value="2025" aria-label="Yılı sürükleyerek değiştir">
+              <div class="ts-scale"><span id="timeScrubStart">1985</span><span id="timeScrubMid"></span><span id="timeScrubEnd">2025</span></div>
+            </div>
+            <button type="button" class="ts-step" id="btnYearNext" aria-label="Sonraki yıl" title="Sonraki yıl">›</button>
+          </div>
+
+          <div id="legendBar" class="legend-bar" aria-live="polite"></div>
+
+          <div class="map-foot">
+            <p class="map-hint"><span data-icon="info"></span> Haritayı sürükleyerek hareket ettirin. Yakınlaştırmak için fare tekerleğini, +/− düğmelerini veya iki parmağınızı kullanın.</p>
+            <p class="map-credit">Veri: NASA EOSDIS GIBS &amp; NASA POWER · Sınır: geoBoundaries gbOpen (TR-49)</p>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ==================== ARAŞTIRMA MERKEZİ ==================== -->
+    <section id="view-research" class="view" data-view-panel="research" aria-label="Yapay zekâ araştırma merkezi">
+      <div class="page-wrap">
+        <div id="researchEmpty" class="empty-hero">
+          <div class="empty-icon"><span data-icon="sparkles"></span></div>
+          <h2>Yapay Zekâ Araştırma Merkezi</h2>
+          <p class="muted">Seçtiğiniz veri türü ve yıl aralığı için gerçek uydu ve iklim verileri analiz edilir; özet kartları, grafikler, tablolar, değişim haritası ve bilimsel rapor üretilir.</p>
+          <div class="empty-selection" id="emptySelection"></div>
+          <button id="btnAnalyzeEmpty" class="btn primary big" type="button"><span data-icon="play"></span><span>Araştırmayı Başlat</span></button>
+          <p class="hint">Analiz, sunucudaki analiz motorlarıyla arka planda hazırlanır; sayfayı kapatmadığınız sürece ilerlemeyi canlı izleyebilirsiniz.</p>
+        </div>
+
+        <div id="researchPanel" hidden>
+          <div class="research-head">
+            <div class="research-title-wrap">
+              <div class="research-badges" id="resBadges"></div>
+              <h2 id="resTitle"></h2>
+              <p id="resSubtitle" class="muted"></p>
+            </div>
+            <div class="research-head-actions">
+              <button id="btnBackToMap" class="btn ghost small" type="button"><span data-icon="map"></span><span>Haritaya dön</span></button>
+              <button id="btnRerun" class="btn ghost small" type="button"><span data-icon="refresh"></span><span>Yeniden çalıştır</span></button>
+            </div>
+          </div>
+
+          <div id="researchProgress" class="progress-card" hidden>
+            <div class="progress-head">
+              <div><span class="eyebrow">Analiz sürüyor</span><h3 id="resProgressMsg">Hazırlanıyor…</h3></div>
+              <b id="resProgressPct" class="progress-big">%0</b>
+            </div>
+            <div class="progress-track big"><div class="progress-fill" id="resProgressFill"></div></div>
+            <p class="hint" id="resProgressHint">Uydu karoları sunucuda işleniyor; bu işlem internet hızına ve yıl sayısına göre değişebilir.</p>
+          </div>
+
+          <div id="researchError" class="error-card" hidden></div>
+
+          <div id="researchContent" hidden>
+            <div id="resStaleNote" class="stale-note" hidden></div>
+            <div id="resSummary" class="summary-grid"></div>
+            <div id="resRangeBanner"></div>
+            <div class="tabs" id="researchTabs" role="tablist" aria-label="Araştırma sonuçları">
+              <button role="tab" class="tab-btn active" type="button" data-tab="ozet" aria-selected="true">Özet</button>
+              <button role="tab" class="tab-btn" type="button" data-tab="grafikler" aria-selected="false">Grafikler</button>
+              <button role="tab" class="tab-btn" type="button" data-tab="tablolar" aria-selected="false">Tablolar</button>
+              <button role="tab" class="tab-btn" type="button" data-tab="harita" aria-selected="false">Değişim Haritası</button>
+              <button role="tab" class="tab-btn" type="button" data-tab="rapor" aria-selected="false">Bilimsel Rapor</button>
+            </div>
+            <div class="tab-panel" id="tab-ozet" role="tabpanel"></div>
+            <div class="tab-panel" id="tab-grafikler" role="tabpanel" hidden></div>
+            <div class="tab-panel" id="tab-tablolar" role="tabpanel" hidden></div>
+            <div class="tab-panel" id="tab-harita" role="tabpanel" hidden></div>
+            <div class="tab-panel" id="tab-rapor" role="tabpanel" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VERİ YÖNETİMİ ==================== -->
+    <section id="view-data" class="view" data-view-panel="data" aria-label="Bilimsel veri yönetimi">
+      <div class="page-wrap">
+        <div class="page-head">
+          <div>
+            <span class="eyebrow">Bilimsel Veri Yönetimi</span>
+            <h2>Yerel Harita ve Veri Dosyaları</h2>
+            <p class="muted">Mevcut harita ve veri dosyalarınızı (ör. 50 dosyalık arşivinizi) <code>data/user/</code> klasörüne kopyalayın veya bu sayfadan yükleyin. Uygulama dosyaları değiştirmeden dizinler; ad ve yan dosyalardan tarih, uydu, sensör ve bant bilgisini çıkarır ve veri türleriyle eşleştirir.</p>
+          </div>
+          <div class="page-actions">
+            <button id="btnRescanFiles" class="btn ghost small" type="button"><span data-icon="refresh"></span><span>Yeniden tara</span></button>
+          </div>
+        </div>
+
+        <div class="info-strip"><span data-icon="info"></span><div><strong>Özgün verileriniz korunur:</strong> dizinleme yalnızca okuma yapar; yüklenen dosyalar çakışma durumunda sonuna numara eklenerek yeni adla kaydedilir, var olan dosyanın üzerine asla yazılmaz. GeoTIFF dosyaları başlık bilgileriyle (boyut, bant, CRS, kapsam) kataloglanır; bu sürümde tarayıcıda katman olarak çizilmez. WGS84 konumlu PNG/JPEG dosyaları haritada kaplama olarak gösterilebilir.</div></div>
+
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Dosya yüklemek için tıklayın veya dosyaları buraya sürükleyin">
+          <div class="dropzone-icon"><span data-icon="upload"></span></div>
+          <div>
+            <strong>Dosyaları buraya sürükleyin veya seçmek için tıklayın</strong>
+            <p class="muted small">Çoklu yükleme desteklenir · GeoTIFF (.tif/.tiff), PNG, JPG, JSON, XML, TXT, PRJ, world file (.pgw/.jgw/.tfw/.wld) · dosya başına en fazla 512 MB</p>
+          </div>
+          <input type="file" id="fileInput" multiple hidden>
+        </div>
+        <div id="uploadQueue" class="upload-queue" hidden></div>
+
+        <div id="userSummary" class="mini-stats"></div>
+
+        <div class="table-tools">
+          <label class="search-box"><span data-icon="search"></span><input id="userSearch" type="search" placeholder="Dosya adı, tür, uydu veya bant ara…" aria-label="Dosyalarda ara" autocomplete="off"></label>
+          <select id="userTypeFilter" aria-label="Veri türüne göre filtrele"></select>
+          <select id="userRoleFilter" aria-label="Dosya rolüne göre filtrele">
+            <option value="all">Tüm dosyalar</option>
+            <option value="imagery">Yalnızca görüntüler</option>
+            <option value="viewable">Haritada gösterilebilir</option>
+            <option value="sidecar">Yan dosyalar</option>
+            <option value="other">Diğer / meta veri</option>
+          </select>
+        </div>
+
+        <div id="userEmpty" class="empty-card" hidden>
+          <div class="empty-icon"><span data-icon="database"></span></div>
+          <h3>Henüz yerel veri dosyası yok</h3>
+          <p class="muted">Arşivinizi bu sayfadan yükleyin veya dosyaları sunucudaki <code>data/user/</code> klasörüne kopyalayıp <strong>Yeniden tara</strong> düğmesine basın. Uygulama kendi içinde gömülü bilimsel dosya taşımaz; yalnızca NASA GIBS/POWER servislerinden gerçek verileri çeker.</p>
+        </div>
+
+        <div id="userTableWrap" class="data-table-wrap" hidden>
+          <table class="data-table" id="userTable">
+            <thead>
+              <tr>
+                <th>Dosya</th>
+                <th>Veri türü eşleşmesi</th>
+                <th>Tarih / yıl</th>
+                <th>Uydu</th>
+                <th>Bantlar</th>
+                <th>Boyut / çözünürlük</th>
+                <th>Konum / kapsam</th>
+                <th>Durum</th>
+              </tr>
+            </thead>
+            <tbody id="userTableBody"></tbody>
+          </table>
+        </div>
+        <p class="foot-note" id="userFootNote"></p>
+      </div>
+    </section>
+
+    <!-- ==================== ÇEVRİMDIŞI ==================== -->
+    <section id="view-offline" class="view" data-view-panel="offline" aria-label="Çevrimdışı kullanım">
+      <div class="page-wrap">
+        <div class="page-head">
+          <div>
+            <span class="eyebrow">Çevrimdışı Kullanım</span>
+            <h2>Haritaları Önceden İndir</h2>
+            <p class="muted">Seçtiğiniz veri türü ve yıl aralığına ait uydu karolarını bu cihazın tarayıcı deposuna indirin; internet olmadan da haritayı görüntüleyin. Uygulama kabuğu (arayüz) ilk açılıştan sonra önbelleğe alınır.</p>
+          </div>
+        </div>
+
+        <div class="offline-status-grid" id="offlineStatusGrid"></div>
+
+        <div class="offline-grid">
+          <div class="card">
+            <h3><span data-icon="download"></span> Çevrimdışı paket oluştur</h3>
+            <p class="muted small">Plan, aralıktaki her yıl için kullanılabilir tüm kaynakların (varsayılan + statik referanslar) karolarını içerir. İndirme sırasında sayfayı kapatmayın. Paket tamamlandığında ilgili kaynaklar çevrimdışıyken önbellekteki yakınlaştırma düzeyine kadar (üzeri büyütülerek) gösterilir.</p>
+            <div class="form-grid">
+              <label>Veri türü<select id="offType"></select></label>
+              <label>Başlangıç yılı<select id="offStart"></select></label>
+              <label>Bitiş yılı<select id="offEnd"></select></label>
+              <label>Yakınlaştırma düzeyi
+                <select id="offZoom">
+                  <option value="">Analiz düzeyi (önerilen: z6–z8)</option>
+                  <option value="7">z7 · bölgesel</option>
+                  <option value="8">z8 · ilçe ölçeği</option>
+                  <option value="9">z9 · ayrıntılı (daha büyük)</option>
+                </select>
+              </label>
+            </div>
+            <div class="offline-plan" id="offlinePlanBox">
+              <p class="muted small">Paket içeriğini görmek için <strong>Planı hesapla</strong> düğmesine basın. Plan sunucudaki karo listesini ve kaynak bazlı dağılımı gösterir.</p>
+            </div>
+            <div class="offline-actions">
+              <button id="btnOfflinePlan" class="btn ghost" type="button"><span data-icon="search"></span><span>Planı hesapla</span></button>
+              <button id="btnOfflineDownload" class="btn primary" type="button" disabled><span data-icon="download"></span><span>Paketi indir</span></button>
+              <button id="btnOfflineCancel" class="btn ghost danger" type="button" hidden>İptal</button>
+            </div>
+            <div id="offlineProgress" class="progress-card" hidden>
+              <div class="progress-head">
+                <div><span class="eyebrow">İndiriliyor</span><h3 id="offProgressMsg">Hazırlanıyor…</h3></div>
+                <b id="offProgressPct" class="progress-big">%0</b>
+              </div>
+              <div class="progress-track big"><div class="progress-fill" id="offProgressFill"></div></div>
+              <p class="hint" id="offProgressDetail"></p>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3><span data-icon="database"></span> İndirilen paketler ve önbellek</h3>
+            <div id="offlinePackages"></div>
+            <div class="offline-actions">
+              <button id="btnClearTiles" class="btn ghost small danger" type="button"><span data-icon="trash"></span><span>Karo önbelleğini temizle</span></button>
+            </div>
+            <p class="hint" id="offlineStorageInfo"></p>
+          </div>
+        </div>
+
+        <div class="info-strip"><span data-icon="info"></span><div><strong>Tarayıcı sınırlaması:</strong> Service Worker ve Cache Storage yalnızca güvenli bağlamlarda (<code>http://localhost</code> veya HTTPS) çalışır. Telefonda bilgisayarın yerel ağ IP’si (<code>http://192.168.x.x:8090</code>) üzerinden açtığınızda çevrimdışı önbellek tarayıcı tarafından engellenir; bu durumda uygulama çevrimiçi çalışır ve sunucunun disk önbelleğinden yararlanır. Telefonda çevrimdışı kullanım için HTTPS veya cihazda yerel sunucu gerekir.</div></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Yardım penceresi -->
+  <div id="helpModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal-backdrop" data-close-help></div>
+    <div class="modal-card" role="document">
+      <div class="modal-head">
+        <h2 id="helpTitle">Muş Zaman Makinesi nasıl çalışır?</h2>
+        <button class="icon-btn" type="button" data-close-help aria-label="Kapat"><span data-icon="x"></span></button>
+      </div>
+      <div class="modal-body">
+        <h3>1. Harita ve veri türleri</h3>
+        <p>Soldaki (telefonda <strong>Filtreler</strong> düğmesiyle açılan) panelden yıl aralığını ve 7 veri türünden birini seçin: Yüzey Sıcaklığı, Bitki Örtüsü (NDVI), Yerleşim Alanları, Su Kaynakları, Arazi Kullanımı, Kar Örtüsü ve Doğal Renk. Harita yılını kaydırıcı veya listeden değiştirin; <strong>İki yılı karşılaştır</strong> ile A ve B haritalarını senkronize biçimde yan yana (telefonda alt alta) inceleyin. Haritayı sürükleyerek hareket ettirebilirsiniz.</p>
+        <h3>2. Gerçek veriler</h3>
+        <p>Tüm uydu görüntüleri NASA EOSDIS GIBS (WMTS EPSG:3857) üzerinden, sıcaklık serisi NASA POWER aylık T2M API’sinden gelir. İl sınırı geoBoundaries gbOpen TUR ADM1 (Muş, TR-49) verisidir. Uygulama içinde gömülü örnek veya temsili bilimsel veri yoktur; bir yıl için gerçek veri yoksa bu açıkça belirtilir.</p>
+        <h3>3. Yapay zekâ araştırma merkezi</h3>
+        <p><strong>Araştırmayı Başlat</strong> düğmesi seçilen tür ve aralık için analiz motorlarını çalıştırır: zaman serileri, eğilim testleri (Theil–Sen, Mann–Kendall), sınıf/alan dağılımları, piksel bazlı değişim haritaları, grafikler, tablolar ve Türkçe bilimsel rapor üretilir. Raporun sayısal kısmı her zaman deterministik istatistik motorundan gelir; sunucuda <code>OPENAI_API_KEY</code> tanımlıysa değerlendirme bölümü için isteğe bağlı dil modeli anlatımı eklenir ve rapor motoru rozetinde belirtilir.</p>
+        <h3>4. Önemli sınırlılıklar</h3>
+        <ul>
+          <li>Renk haritası tabanlı istatistikler GIBS’in renklendirilmiş karolarından türetilir; ham HDF/NetCDF/GeoTIFF bilimsel dosyalarına göre yuvarlama ve örnekleme belirsizliği içerir. Mutlak değerlerden çok dönemsel farklar, yön ve mekânsal örüntüler güvenilirdir.</li>
+          <li>Her veri türünün zaman kapsamı farklıdır: ör. MODIS LST 2000+, IGBP arazi örtüsü 2001–2024, VIIRS Black Marble yalnızca 2012 ve 2016, OPERA su gözlemleri 2021–2022 yazında yoktur. Eksik yıllar enterpole edilmez; aralıkta hiç veri yoksa en yakın veri yılı tek yıl olarak incelenir ve bu durum raporda belirtilir.</li>
+          <li>1985–2025 gibi uzun aralıklarda NDVI ve doğal renk analizleri 2000 öncesi Landsat WELD, sonrası MODIS kaynağını birleştirir; sensör/mevsim farkı raporda uyarı olarak yer alır. MODIS doğal renk 15 Temmuz günlük görüntüsüdür ve bulutlu olabilir.</li>
+          <li>Yerel dosya yükleme özelliği yalnızca sizin eklediğiniz dosyaları işler; arşiviniz yoksa bu bölüm boş görünür.</li>
+        </ul>
+        <h3>5. Çevrimdışı kullanım</h3>
+        <p>Çevrimdışı paket indiricisi, seçilen tür ve aralığın karolarını tarayıcı deposuna kaydeder. Service Worker yalnızca <code>localhost</code> veya HTTPS’de çalışır; ayrıntılar Çevrimdışı sekmesindedir.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <noscript>
+    <div class="noscript">Muş Zaman Makinesi’ni kullanmak için tarayıcınızda JavaScript’i etkinleştirin.</div>
+  </noscript>
+
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

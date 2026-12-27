@@ -1,0 +1,22 @@
+{
+  "name": "MUŞ ZAMAN MAKİNESİ",
+  "short_name": "Muş Zaman Makinesi",
+  "description": "Muş ilinin yaklaşık 50 yıllık coğrafi değişimini uydu görüntüleri ve bilimsel verilerle araştırma uygulaması.",
+  "lang": "tr",
+  "dir": "ltr",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070c17",
+  "theme_color": "#070c17",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

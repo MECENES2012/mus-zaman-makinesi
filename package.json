@@ -1,0 +1,22 @@
+{
+  "name": "mus-zaman-makinesi",
+  "version": "2.1.0",
+  "description": "MUŞ ZAMAN MAKİNESİ — Muş ilinin uydu görüntüleri ve bilimsel verilerle coğrafi değişim araştırma uygulaması",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "scan": "node scripts/scan-files.js",
+    "preload": "node scripts/preload-offline.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "geotiff": "^2.1.3",
+    "jpeg-js": "^0.4.4",
+    "leaflet": "^1.9.4",
+    "pngjs": "^7.0.0"
+  }
+}
