@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070c17">
+<title>Muş Zaman Makinesi — Telefon Sürümü</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #070c17; color: #e2e8f0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 12px 14px 8px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0; letter-spacing: .04em; }
+  .badge { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; border: 1px solid rgba(56,189,248,.45); color: #7dd3fc; background: rgba(56,189,248,.1); }
+  #map { height: 52vh; height: 52dvh; min-height: 300px; margin: 4px 10px; border-radius: 16px; border: 1px solid #26334d; background: #060b16; z-index: 0; }
+  .card { margin: 10px; padding: 12px 14px; border-radius: 16px; border: 1px solid #26334d; background: rgba(15,26,46,.92); }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  label.lab { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #94a3b8; display: block; margin-bottom: 5px; }
+  select { min-height: 44px; border-radius: 10px; border: 1px solid #33415e; background: #0f1a2e; color: #e0f2fe; font-size: 14px; font-weight: 600; padding: 0 10px; }
+  .grow { flex: 1 1 160px; min-width: 0; }
+  .grow select { width: 100%; }
+  .ts-title { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #94a3b8; }
+  .ts-year { font-size: 26px; font-weight: 800; color: #f8fafc; font-variant-numeric: tabular-nums; }
+  .pill { margin-left: auto; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid transparent; }
+  .pill.data { color: #a7f3d0; border-color: rgba(52,211,153,.3); background: rgba(52,211,153,.08); }
+  .pill.static { color: #fde68a; border-color: rgba(251,191,36,.3); background: rgba(251,191,36,.08); }
+  .pill.none { color: #fecdd3; border-color: rgba(251,113,133,.3); background: rgba(251,113,133,.08); }
+  .step { width: 48px; height: 48px; flex: 0 0 auto; border-radius: 12px; border: 1px solid #33415e; background: rgba(148,163,184,.12); color: #fff; font-size: 28px; font-weight: 800; line-height: 1; }
+  .step:disabled { opacity: .35; }
+  input[type=range] { -webkit-appearance: none; appearance: none; flex: 1 1 auto; min-width: 0; height: 48px; background: transparent; touch-action: none; cursor: grab; }
+  input[type=range]::-webkit-slider-runnable-track { height: 10px; border-radius: 999px; background: linear-gradient(to right,#38bdf8,#818cf8 var(--p,100%),rgba(148,163,184,.3) var(--p,100%)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 34px; margin-top: -13px; border-radius: 50%; background: #f0f9ff; border: 4px solid #0ea5e9; box-shadow: 0 3px 12px rgba(0,0,0,.55); }
+  input[type=range]::-moz-range-track { height: 10px; border-radius: 999px; background: rgba(148,163,184,.3); }
+  input[type=range]::-moz-range-progress { height: 10px; border-radius: 999px; background: linear-gradient(90deg,#38bdf8,#818cf8); }
+  input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #f0f9ff; border: 4px solid #0ea5e9; }
+  .scale { display: flex; justify-content: space-between; font-size: 11px; color: #7d8aa3; font-weight: 600; margin-top: -6px; }
+  .info { font-size: 12.5px; color: #aebbd2; line-height: 1.55; }
+  .info b { color: #e0f2fe; }
+  .note { font-size: 12px; color: #8fa1bd; line-height: 1.55; margin: 2px 14px 18px; }
+  .empty { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 600; background: rgba(7,12,23,.92); border: 1px solid #33415e; border-radius: 16px; padding: 18px; text-align: center; max-width: 86%; }
+  .empty h3 { margin: 0 0 6px; font-size: 16px; }
+  .empty p { margin: 0 0 12px; font-size: 13px; color: #aebbd2; }
+  .empty button { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 0; background: #0288d1; color: #fff; font-weight: 700; font-size: 14px; }
+  .mapwrap { position: relative; }
+  .leaflet-container { font-family: inherit; }
+</style>
+</head>
+<body>
+<header>
+  <h1>MUŞ ZAMAN MAKİNESİ</h1>
+  <span class="badge">Telefon sürümü</span>
+</header>
+
+<div class="mapwrap">
+  <div id="map"></div>
+  <div class="empty" id="emptyBox" hidden>
+    <h3 id="emptyTitle">Bu yıl için veri yok</h3>
+    <p id="emptyText"></p>
+    <button type="button" id="emptyGo">Veri olan yıla git</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="row">
+    <div class="grow">
+      <label class="lab" for="typeSel">Harita türü</label>
+      <select id="typeSel"></select>
+    </div>
+    <div class="grow">
+      <label class="lab" for="srcSel">Uydu kaynağı</label>
+      <select id="srcSel"></select>
+    </div>
+  </div>
+  <div style="height:12px"></div>
+  <div class="row">
+    <div>
+      <div class="ts-title">Zamanı sürükle</div>
+      <div class="ts-year" id="yearBig">1985</div>
+    </div>
+    <span class="pill data" id="statusPill">Veri mevcut</span>
+  </div>
+  <div class="row">
+    <button type="button" class="step" id="prevBtn" aria-label="Önceki yıl">‹</button>
+    <input type="range" id="scrub" min="1985" max="2025" step="1" value="2025" aria-label="Yılı sürükleyerek değiştir">
+    <button type="button" class="step" id="nextBtn" aria-label="Sonraki yıl">›</button>
+  </div>
+  <div class="scale"><span id="scaleStart">1985</span><span id="scaleMid"></span><span id="scaleEnd">2025</span></div>
+  <p class="info" id="srcInfo"></p>
+</div>
+
+<p class="note">Bu sayfa telefon için hafif harita sürümüdür: harita türü, kaynak ve zamanı sürükleyerek değiştirebilirsiniz. <b>Yapay zekâ analizi, rapor, verileriniz ve çevrimdışı paketler</b> bilgisayarınızdaki tam sürümde çalışır (aynı Wi-Fi'den: http://192.168.1.108:8090). Veriler: NASA EOSDIS GIBS. Sınır: geoBoundaries gbOpen (TR-49).</p>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+var DATA = {"years":{"min":1984,"max":2026},"operaDates":{"2016":"2016-08-24","2017":"2017-07-10","2018":"2018-08-14","2019":"2019-09-18","2020":"2020-08-19","2023":"2023-06-25","2024":"2024-08-14","2025":"2025-06-30","2026":"2026-08-04"},"types":[{"id":"sicaklik","name":"Yüzey Sıcaklığı","color":"#fb7185","tagline":"Arazi yüzeyi ve 2 m hava sıcaklığı","map":{"1984":{"def":"merra","available":["merra"]},"1985":{"def":"merra","available":["merra"]},"1986":{"def":"merra","available":["merra"]},"1987":{"def":"merra","available":["merra"]},"1988":{"def":"merra","available":["merra"]},"1989":{"def":"merra","available":["merra"]},"1990":{"def":"merra","available":["merra"]},"1991":{"def":"merra","available":["merra"]},"1992":{"def":"merra","available":["merra"]},"1993":{"def":"merra","available":["merra"]},"1994":{"def":"merra","available":["merra"]},"1995":{"def":"merra","available":["merra"]},"1996":{"def":"merra","available":["merra"]},"1997":{"def":"merra","available":["merra"]},"1998":{"def":"merra","available":["merra"]},"1999":{"def":"merra","available":["merra"]},"2000":{"def":"lst","available":["lst","merra"]},"2001":{"def":"lst","available":["lst","merra"]},"2002":{"def":"lst","available":["lst","merra"]},"2003":{"def":"lst","available":["lst","merra"]},"2004":{"def":"lst","available":["lst","merra"]},"2005":{"def":"lst","available":["lst","merra"]},"2006":{"def":"lst","available":["lst","merra"]},"2007":{"def":"lst","available":["lst","merra"]},"2008":{"def":"lst","available":["lst","merra"]},"2009":{"def":"lst","available":["lst","merra"]},"2010":{"def":"lst","available":["lst","merra"]},"2011":{"def":"lst","available":["lst","merra"]},"2012":{"def":"lst","available":["lst","merra"]},"2013":{"def":"lst","available":["lst","merra"]},"2014":{"def":"lst","available":["lst","merra"]},"2015":{"def":"lst","available":["lst","merra"]},"2016":{"def":"lst","available":["lst","merra"]},"2017":{"def":"lst","available":["lst","merra"]},"2018":{"def":"lst","available":["lst","merra"]},"2019":{"def":"lst","available":["lst","merra"]},"2020":{"def":"lst","available":["lst","merra"]},"2021":{"def":"lst","available":["lst","merra"]},"2022":{"def":"lst","available":["lst","merra"]},"2023":{"def":"lst","available":["lst","merra"]},"2024":{"def":"lst","available":["lst","merra"]},"2025":{"def":"lst","available":["lst","merra"]},"2026":{"def":"lst","available":["lst","merra"]}}},{"id":"ndvi","name":"Bitki Örtüsü (NDVI)","color":"#4ade80","tagline":"Vejetasyon yeşillik indeksi","map":{"1984":{"def":"ndvi_weld","available":["ndvi_weld"]},"1985":{"def":"ndvi_weld","available":["ndvi_weld"]},"1986":{"def":null,"available":[]},"1987":{"def":null,"available":[]},"1988":{"def":"ndvi_weld","available":["ndvi_weld"]},"1989":{"def":"ndvi_weld","available":["ndvi_weld"]},"1990":{"def":"ndvi_weld","available":["ndvi_weld"]},"1991":{"def":null,"available":[]},"1992":{"def":null,"available":[]},"1993":{"def":null,"available":[]},"1994":{"def":null,"available":[]},"1995":{"def":null,"available":[]},"1996":{"def":null,"available":[]},"1997":{"def":null,"available":[]},"1998":{"def":"ndvi_weld","available":["ndvi_weld"]},"1999":{"def":"ndvi_weld","available":["ndvi_weld"]},"2000":{"def":"ndvi_modis","available":["ndvi_modis","ndvi_weld"]},"2001":{"def":"ndvi_modis","available":["ndvi_modis"]},"2002":{"def":"ndvi_modis","available":["ndvi_modis"]},"2003":{"def":"ndvi_modis","available":["ndvi_modis"]},"2004":{"def":"ndvi_modis","available":["ndvi_modis"]},"2005":{"def":"ndvi_modis","available":["ndvi_modis"]},"2006":{"def":"ndvi_modis","available":["ndvi_modis"]},"2007":{"def":"ndvi_modis","available":["ndvi_modis"]},"2008":{"def":"ndvi_modis","available":["ndvi_modis"]},"2009":{"def":"ndvi_modis","available":["ndvi_modis"]},"2010":{"def":"ndvi_modis","available":["ndvi_modis"]},"2011":{"def":"ndvi_modis","available":["ndvi_modis"]},"2012":{"def":"ndvi_modis","available":["ndvi_modis"]},"2013":{"def":"ndvi_modis","available":["ndvi_modis"]},"2014":{"def":"ndvi_modis","available":["ndvi_modis"]},"2015":{"def":"ndvi_modis","available":["ndvi_modis"]},"2016":{"def":"ndvi_modis","available":["ndvi_modis"]},"2017":{"def":"ndvi_modis","available":["ndvi_modis"]},"2018":{"def":"ndvi_modis","available":["ndvi_modis"]},"2019":{"def":"ndvi_modis","available":["ndvi_modis"]},"2020":{"def":"ndvi_modis","available":["ndvi_modis"]},"2021":{"def":"ndvi_modis","available":["ndvi_modis"]},"2022":{"def":"ndvi_modis","available":["ndvi_modis"]},"2023":{"def":"ndvi_modis","available":["ndvi_modis"]},"2024":{"def":"ndvi_modis","available":["ndvi_modis"]},"2025":{"def":"ndvi_modis","available":["ndvi_modis"]},"2026":{"def":"ndvi_modis","available":["ndvi_modis"]}}},{"id":"yerlesim","name":"Yerleşim Alanları","color":"#fbbf24","tagline":"Gece ışıkları ve yapılaşma","map":{"1984":{"def":null,"available":[]},"1985":{"def":null,"available":[]},"1986":{"def":null,"available":[]},"1987":{"def":null,"available":[]},"1988":{"def":null,"available":[]},"1989":{"def":null,"available":[]},"1990":{"def":null,"available":[]},"1991":{"def":null,"available":[]},"1992":{"def":null,"available":[]},"1993":{"def":null,"available":[]},"1994":{"def":null,"available":[]},"1995":{"def":null,"available":[]},"1996":{"def":null,"available":[]},"1997":{"def":null,"available":[]},"1998":{"def":null,"available":[]},"1999":{"def":null,"available":[]},"2000":{"def":"hbase","available":["hbase"]},"2001":{"def":"hbase","available":["hbase"]},"2002":{"def":"hbase","available":["hbase"]},"2003":{"def":"hbase","available":["hbase"]},"2004":{"def":"hbase","available":["hbase"]},"2005":{"def":"hbase","available":["hbase"]},"2006":{"def":"hbase","available":["hbase"]},"2007":{"def":"hbase","available":["hbase"]},"2008":{"def":"hbase","available":["hbase"]},"2009":{"def":"hbase","available":["hbase"]},"2010":{"def":"hbase","available":["hbase"]},"2011":{"def":"hbase","available":["hbase"]},"2012":{"def":"bmarble","available":["bmarble","hbase"]},"2013":{"def":"hbase","available":["hbase"]},"2014":{"def":"hbase","available":["hbase"]},"2015":{"def":"hbase","available":["hbase"]},"2016":{"def":"bmarble","available":["bmarble","hbase"]},"2017":{"def":"hbase","available":["hbase"]},"2018":{"def":"hbase","available":["hbase"]},"2019":{"def":"hbase","available":["hbase"]},"2020":{"def":"hbase","available":["hbase"]},"2021":{"def":"hbase","available":["hbase"]},"2022":{"def":"hbase","available":["hbase"]},"2023":{"def":"hbase","available":["hbase"]},"2024":{"def":"hbase","available":["hbase"]},"2025":{"def":"hbase","available":["hbase"]},"2026":{"def":"hbase","available":["hbase"]}}},{"id":"su","name":"Su Kaynakları","color":"#38bdf8","tagline":"Dinamik yüzey suyu ve su maskesi","map":{"1984":{"def":null,"available":[]},"1985":{"def":null,"available":[]},"1986":{"def":null,"available":[]},"1987":{"def":null,"available":[]},"1988":{"def":null,"available":[]},"1989":{"def":null,"available":[]},"1990":{"def":null,"available":[]},"1991":{"def":null,"available":[]},"1992":{"def":null,"available":[]},"1993":{"def":null,"available":[]},"1994":{"def":null,"available":[]},"1995":{"def":null,"available":[]},"1996":{"def":null,"available":[]},"1997":{"def":null,"available":[]},"1998":{"def":null,"available":[]},"1999":{"def":null,"available":[]},"2000":{"def":"watermask","available":["watermask"]},"2001":{"def":"watermask","available":["watermask"]},"2002":{"def":"watermask","available":["watermask"]},"2003":{"def":"watermask","available":["watermask"]},"2004":{"def":"watermask","available":["watermask"]},"2005":{"def":"watermask","available":["watermask"]},"2006":{"def":"watermask","available":["watermask"]},"2007":{"def":"watermask","available":["watermask"]},"2008":{"def":"watermask","available":["watermask"]},"2009":{"def":"watermask","available":["watermask"]},"2010":{"def":"watermask","available":["watermask"]},"2011":{"def":"watermask","available":["watermask"]},"2012":{"def":"watermask","available":["watermask"]},"2013":{"def":"watermask","available":["watermask"]},"2014":{"def":"watermask","available":["watermask"]},"2015":{"def":"watermask","available":["watermask"]},"2016":{"def":"opera","available":["opera","watermask"]},"2017":{"def":"opera","available":["opera","watermask"]},"2018":{"def":"opera","available":["opera","watermask"]},"2019":{"def":"opera","available":["opera","watermask"]},"2020":{"def":"opera","available":["opera","watermask"]},"2021":{"def":null,"available":["watermask"]},"2022":{"def":null,"available":["watermask"]},"2023":{"def":"opera","available":["opera","watermask"]},"2024":{"def":"opera","available":["opera","watermask"]},"2025":{"def":"opera","available":["opera","watermask"]},"2026":{"def":"opera","available":["opera","watermask"]}}},{"id":"arazi","name":"Arazi Kullanımı ve Değişimi","color":"#c084fc","tagline":"IGBP arazi örtüsü sınıfları ve dönüşümler","map":{"1984":{"def":null,"available":[]},"1985":{"def":null,"available":[]},"1986":{"def":null,"available":[]},"1987":{"def":null,"available":[]},"1988":{"def":null,"available":[]},"1989":{"def":null,"available":[]},"1990":{"def":null,"available":[]},"1991":{"def":null,"available":[]},"1992":{"def":null,"available":[]},"1993":{"def":null,"available":[]},"1994":{"def":null,"available":[]},"1995":{"def":null,"available":[]},"1996":{"def":null,"available":[]},"1997":{"def":null,"available":[]},"1998":{"def":null,"available":[]},"1999":{"def":null,"available":[]},"2000":{"def":null,"available":[]},"2001":{"def":"igbp","available":["igbp"]},"2002":{"def":"igbp","available":["igbp"]},"2003":{"def":"igbp","available":["igbp"]},"2004":{"def":"igbp","available":["igbp"]},"2005":{"def":"igbp","available":["igbp"]},"2006":{"def":"igbp","available":["igbp"]},"2007":{"def":"igbp","available":["igbp"]},"2008":{"def":"igbp","available":["igbp"]},"2009":{"def":"igbp","available":["igbp"]},"2010":{"def":"igbp","available":["igbp"]},"2011":{"def":"igbp","available":["igbp"]},"2012":{"def":"igbp","available":["igbp"]},"2013":{"def":"igbp","available":["igbp"]},"2014":{"def":"igbp","available":["igbp"]},"2015":{"def":"igbp","available":["igbp"]},"2016":{"def":"igbp","available":["igbp"]},"2017":{"def":"igbp","available":["igbp"]},"2018":{"def":"igbp","available":["igbp"]},"2019":{"def":"igbp","available":["igbp"]},"2020":{"def":"igbp","available":["igbp"]},"2021":{"def":"igbp","available":["igbp"]},"2022":{"def":"igbp","available":["igbp"]},"2023":{"def":"igbp","available":["igbp"]},"2024":{"def":"igbp","available":["igbp"]},"2025":{"def":null,"available":[]},"2026":{"def":null,"available":[]}}},{"id":"kar","name":"Kar Örtüsü","color":"#93c5fd","tagline":"Aylık ortalama kar örtüsü yüzdesi","map":{"1984":{"def":null,"available":[]},"1985":{"def":null,"available":[]},"1986":{"def":null,"available":[]},"1987":{"def":null,"available":[]},"1988":{"def":null,"available":[]},"1989":{"def":null,"available":[]},"1990":{"def":null,"available":[]},"1991":{"def":null,"available":[]},"1992":{"def":null,"available":[]},"1993":{"def":null,"available":[]},"1994":{"def":null,"available":[]},"1995":{"def":null,"available":[]},"1996":{"def":null,"available":[]},"1997":{"def":null,"available":[]},"1998":{"def":null,"available":[]},"1999":{"def":null,"available":[]},"2000":{"def":null,"available":[]},"2001":{"def":"snow","available":["snow"]},"2002":{"def":"snow","available":["snow"]},"2003":{"def":"snow","available":["snow"]},"2004":{"def":"snow","available":["snow"]},"2005":{"def":"snow","available":["snow"]},"2006":{"def":"snow","available":["snow"]},"2007":{"def":"snow","available":["snow"]},"2008":{"def":"snow","available":["snow"]},"2009":{"def":"snow","available":["snow"]},"2010":{"def":"snow","available":["snow"]},"2011":{"def":"snow","available":["snow"]},"2012":{"def":"snow","available":["snow"]},"2013":{"def":"snow","available":["snow"]},"2014":{"def":"snow","available":["snow"]},"2015":{"def":"snow","available":["snow"]},"2016":{"def":"snow","available":["snow"]},"2017":{"def":"snow","available":["snow"]},"2018":{"def":"snow","available":["snow"]},"2019":{"def":"snow","available":["snow"]},"2020":{"def":"snow","available":["snow"]},"2021":{"def":"snow","available":["snow"]},"2022":{"def":"snow","available":["snow"]},"2023":{"def":"snow","available":["snow"]},"2024":{"def":"snow","available":["snow"]},"2025":{"def":"snow","available":["snow"]},"2026":{"def":"snow","available":["snow"]}}},{"id":"diger","name":"Diğer Uydu Verileri (Doğal Renk)","color":"#94a3b8","tagline":"Gerçek renkli uydu görüntüleri","map":{"1984":{"def":"tc_weld","available":["tc_weld"]},"1985":{"def":"tc_weld","available":["tc_weld"]},"1986":{"def":null,"available":[]},"1987":{"def":null,"available":[]},"1988":{"def":"tc_weld","available":["tc_weld"]},"1989":{"def":"tc_weld","available":["tc_weld"]},"1990":{"def":"tc_weld","available":["tc_weld"]},"1991":{"def":null,"available":[]},"1992":{"def":null,"available":[]},"1993":{"def":null,"available":[]},"1994":{"def":null,"available":[]},"1995":{"def":null,"available":[]},"1996":{"def":null,"available":[]},"1997":{"def":null,"available":[]},"1998":{"def":"tc_weld","available":["tc_weld"]},"1999":{"def":"tc_weld","available":["tc_weld"]},"2000":{"def":"tc_modis","available":["tc_modis","tc_weld"]},"2001":{"def":"tc_modis","available":["tc_modis"]},"2002":{"def":"tc_modis","available":["tc_modis"]},"2003":{"def":"tc_modis","available":["tc_modis"]},"2004":{"def":"tc_modis","available":["tc_modis"]},"2005":{"def":"tc_modis","available":["tc_modis"]},"2006":{"def":"tc_modis","available":["tc_modis"]},"2007":{"def":"tc_modis","available":["tc_modis"]},"2008":{"def":"tc_modis","available":["tc_modis"]},"2009":{"def":"tc_modis","available":["tc_modis"]},"2010":{"def":"tc_modis","available":["tc_modis"]},"2011":{"def":"tc_modis","available":["tc_modis"]},"2012":{"def":"tc_modis","available":["tc_modis"]},"2013":{"def":"tc_modis","available":["tc_modis"]},"2014":{"def":"tc_modis","available":["tc_modis"]},"2015":{"def":"tc_modis","available":["tc_modis"]},"2016":{"def":"tc_modis","available":["tc_modis"]},"2017":{"def":"tc_modis","available":["tc_modis"]},"2018":{"def":"tc_modis","available":["tc_modis"]},"2019":{"def":"tc_modis","available":["tc_modis"]},"2020":{"def":"tc_modis","available":["tc_modis"]},"2021":{"def":"tc_modis","available":["tc_modis"]},"2022":{"def":"tc_modis","available":["tc_modis"]},"2023":{"def":"tc_modis","available":["tc_modis"]},"2024":{"def":"tc_modis","available":["tc_modis"]},"2025":{"def":"tc_modis","available":["tc_modis"]},"2026":{"def":"tc_modis","available":["tc_modis"]}}}],"sources":{"lst":{"label":"MODIS Terra · Yüzey Sıcaklığı (LST, gündüz)","shortLabel":"MODIS LST","layer":"MODIS_Terra_L3_Land_Surface_Temp_Monthly_Day","tms":"GoogleMapsCompatible_Level6","ext":"png","zMax":6,"static":false,"periodLabel":"Temmuz (aylık ortalama, gündüz)","years":[2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026],"dateRule":{"type":"monthly","month":7},"satellite":"Terra (NASA)","resolution":"0,05° (ekvatorda ≈ 5,6 km)","bands":"LST_Day_CMG (termal kızılötesi, Kelvin)","note":null},"merra":{"label":"MERRA-2 · 2 m Hava Sıcaklığı","shortLabel":"MERRA-2","layer":"MERRA2_2m_Air_Temperature_Monthly","tms":"GoogleMapsCompatible_Level6","ext":"png","zMax":6,"static":false,"periodLabel":"Temmuz (aylık ortalama)","years":[1984,1985,1986,1987,1988,1989,1990,1991,1992,1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026],"dateRule":{"type":"monthly","month":7},"satellite":"MERRA-2 (NASA GMAO yeniden analizi)","resolution":"0,5° × 0,625° (≈ 50 km)","bands":"T2M (2 m sıcaklık, Kelvin)","note":null},"ndvi_modis":{"label":"MODIS Terra · NDVI (aylık)","shortLabel":"MODIS NDVI","layer":"MODIS_Terra_L3_NDVI_Monthly","tms":"GoogleMapsCompatible_Level7","ext":"png","zMax":7,"static":false,"periodLabel":"Temmuz (aylık ortalama)","years":[2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026],"dateRule":{"type":"monthly","month":7},"satellite":"Terra (NASA)","resolution":"0,05° (ekvatorda ≈ 5,6 km)","bands":"NDVI (kırmızı: B1 645 nm, yakın kızılötesi: B2 858 nm)","note":null},"ndvi_weld":{"label":"Landsat WELD · NDVI (yıllık)","shortLabel":"Landsat WELD NDVI","layer":"Landsat_WELD_NDVI_Global_Annual","tms":"GoogleMapsCompatible_Level12","ext":"jpg","zMax":12,"static":false,"periodLabel":"Yıllık kompozit (Aralık etiketli)","years":[1984,1985,1988,1989,1990,1998,1999,2000],"dateRule":{"type":"annual","month":12,"day":1},"satellite":"Landsat 5/7 (USGS/NASA)","resolution":"30 m (GIBS karoları yaklaşık 150 m’ye örneklenmiş)","bands":"Kırmızı (B3) ve yakın kızılötesi (B4) bantlarından NDVI","note":"WELD yıllık kompozitleri yalnızca 1984, 1985, 1988, 1989, 1990, 1998, 1999 ve 2000 yıllarında mevcuttur. GIBS bu katmanı JPEG olarak sunduğundan renk→NDVI eşlemesi yaklaşıktır (en yakın renk eşlemesi, tolerans 70)."},"bmarble":{"label":"VIIRS Black Marble · Gece Işıkları (yıllık kompozit)","shortLabel":"VIIRS Black Marble","layer":"VIIRS_Black_Marble","tms":"GoogleMapsCompatible_Level8","ext":"png","zMax":8,"static":false,"periodLabel":"Yıllık kompozit (yalnızca 2012 ve 2016)","years":[2012,2016],"dateRule":{"type":"annual","month":1,"day":1},"satellite":"Suomi NPP (NOAA/NASA)","resolution":"≈ 500 m (GIBS karoları z8’de ≈ 475 m)","bands":"DNB (500–900 nm) → renklendirilmiş RGB (sıcak tonlar ışık, koyu mavi arka plan)","note":"GIBS bu katmanı renklendirilmiş PNG olarak sunar; analizde ışık göstergesi olarak parlaklık (luminans, 0–255) kullanılır. Günlük VIIRS Day/Night Band katmanı ay ışığı, bulut ve gürültü nedeniyle yıl bazlı karşılaştırmalarda güvenilir bulunmadığından analizde kullanılmamıştır."},"hbase":{"label":"Landsat · İnsan Yapımı Yerleşim ve Yol Envanteri (statik)","shortLabel":"Landsat HBASE (statik)","layer":"Landsat_Human_Built-up_And_Settlement_Extent","tms":"GoogleMapsCompatible_Level12","ext":"png","zMax":12,"static":true,"periodLabel":"Statik envanter (yıla özgü değil)","years":[2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011],"dateRule":{"type":"static"},"satellite":"Landsat (çoklu yıl)","resolution":"30 m (GIBS karoları yaklaşık 150 m’ye örneklenmiş)","bands":"Yerleşim (HBASE) ve yol sınıfları","note":"Bu katman yıla özgü değildir; 2012 öncesi yıllar için yalnızca statik referans olarak gösterilir."},"opera":{"label":"OPERA · Dinamik Yüzey Suyu (HLS)","shortLabel":"OPERA DSWE","layer":"OPERA_L3_Dynamic_Surface_Water_Extent-HLS","tms":"GoogleMapsCompatible_Level12","ext":"png","zMax":12,"static":false,"periodLabel":"Yaz dönemi açık gözlemi (yıla göre en iyi tarih)","years":[2016,2017,2018,2019,2020,2023,2024,2025,2026],"dateRule":{"type":"fixed","month":8,"day":15},"satellite":"Landsat 8/9 + Sentinel-2 (HLS)","resolution":"30 m (GIBS karoları yaklaşık 500 m’ye örneklenmiş)","bands":"HLS yeşil, kırmızı, yakın kızılötesi ve kısa dalga kızılötesi bantları","note":"Günlük ürünlerde bulut ve veri boşluğu olabilir. Analizde her yıl için 15 Haziran–28 Eylül arasında 5 günlük aralıkla taranan aday tarihler içinden açık gözlem kapsamı en yüksek tarih seçilir; bulutlu pikseller su alanı hesabına dahil edilmez. 2021 ve 2022 yıllarında yaz dönemine ait açık gözlem bulunmamaktadır."},"watermask":{"label":"MODIS · Kara/Su Maskesi (statik)","shortLabel":"MODIS Su Maskesi (statik)","layer":"MODIS_Terra_L3_Land_Water_Mask","tms":"GoogleMapsCompatible_Level9","ext":"png","zMax":9,"static":true,"periodLabel":"Statik maske (yıla özgü değil)","years":[2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015],"dateRule":{"type":"static"},"satellite":"Terra (NASA)","resolution":"250 m (GIBS karoları yaklaşık 500 m’ye örneklenmiş)","bands":"Kara/su sınıfları","note":"Bu katman yıla özgü değildir; 2016 öncesi yıllar için yalnızca statik referans olarak gösterilir. Yalnızca su yüzeyleri renklendirilir."},"igbp":{"label":"MODIS · Arazi Örtüsü (IGBP, yıllık)","shortLabel":"MODIS IGBP","layer":"MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual","tms":"GoogleMapsCompatible_Level8","ext":"png","zMax":8,"static":false,"periodLabel":"Yıllık sınıflandırma","years":[2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024],"dateRule":{"type":"annual","month":1,"day":1},"satellite":"Terra + Aqua (NASA)","resolution":"500 m (GIBS karoları z8’de ≈ 500 m)","bands":"IGBP sınıf katmanı (17 sınıf)","note":"IGBP sınıflandırması 2001–2024 yıllarını kapsar; 2025 ve sonrası henüz GIBS’te yayımlanmamıştır."},"snow":{"label":"MODIS Terra · Kar Örtüsü (aylık ortalama %)","shortLabel":"MODIS Kar Örtüsü","layer":"MODIS_Terra_L3_Snow_Cover_Monthly_Average_Pct","tms":"GoogleMapsCompatible_Level6","ext":"png","zMax":6,"static":false,"periodLabel":"Ocak (aylık ortalama kar örtüsü %)","years":[2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026],"dateRule":{"type":"monthly","month":1},"satellite":"Terra (NASA)","resolution":"0,05° (ekvatorda ≈ 5,6 km)","bands":"NDSI kar örtüsü yüzdesi (yeşil: B4, kısa dalga kızılötesi: B6)","note":"Ocak ayı verisi 2001’den itibaren mevcuttur; ürün Mart 2000’de başlar. Saydam (renksiz) pikseller %0 kar olarak değerlendirilir."},"tc_modis":{"label":"MODIS Terra · Doğal Renk (günlük)","shortLabel":"MODIS Doğal Renk","layer":"MODIS_Terra_CorrectedReflectance_TrueColor","tms":"GoogleMapsCompatible_Level9","ext":"jpg","zMax":9,"static":false,"periodLabel":"15 Temmuz (günlük görüntü)","years":[2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026],"dateRule":{"type":"fixed","month":7,"day":15},"satellite":"Terra (NASA)","resolution":"250 m (GIBS karoları z8’de ≈ 500 m)","bands":"B1 kırmızı (645 nm), B4 yeşil (555 nm), B3 mavi (469 nm)","note":"Günlük görüntülerde bulut örtüsü olabilir; bulutlu günlerde yüzey görünmeyebilir."},"tc_weld":{"label":"Landsat WELD · Doğal Renk (yıllık)","shortLabel":"Landsat WELD Doğal Renk","layer":"Landsat_WELD_CorrectedReflectance_TrueColor_Global_Annual","tms":"GoogleMapsCompatible_Level12","ext":"jpg","zMax":12,"static":false,"periodLabel":"Yıllık kompozit (Aralık etiketli)","years":[1984,1985,1988,1989,1990,1998,1999,2000],"dateRule":{"type":"annual","month":12,"day":1},"satellite":"Landsat 5/7 (USGS/NASA)","resolution":"30 m (GIBS karoları z8’de ≈ 150 m’ye örneklenmiş)","bands":"Kırmızı, yeşil, mavi (WELD yıllık yüzey yansıması)","note":"WELD yıllık kompozitleri yalnızca 1984, 1985, 1988, 1989, 1990, 1998, 1999 ve 2000 yıllarında mevcuttur."}}};
+var state = { typeId: 'sicaklik', year: 2025, source: null, layer: null };
+var map = L.map('map', { center: [39.0106, 41.9085], zoom: 8, minZoom: 6, maxZoom: 12, zoomControl: true });
+map.attributionControl.setPrefix(false);
+map.fitBounds([[38.42, 41.02], [39.6, 42.8]], { animate: false });
+fetch('mus.geojson').then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; })
+.then(function(geo){
+  if (!geo) return fetch('https://raw.githubusercontent.com/MECENES2012/mus-zaman-makinesi/main/data/mus.geojson').then(function(r){ return r.json(); }).catch(function(){ return null; });
+  return geo;
+}).then(function(geo){
+  if (geo) L.geoJSON(geo, { interactive: false, style: { color: '#f8fafc', weight: 2.2, opacity: 0.95, fill: false } }).addTo(map);
+}).catch(function(){});
+
+function pad(n){ return String(n).padStart(2, '0'); }
+function timeFor(key, y, s) {
+  var r = s.dateRule;
+  if (r.type === 'static') return 'default';
+  if (key === 'opera' && DATA.operaDates[y]) return DATA.operaDates[y];
+  if (r.type === 'monthly') return y + '-' + pad(r.month) + '-01';
+  return y + '-' + pad(r.month) + '-' + pad(r.day);
+}
+function typeOf(id){ return DATA.types.find(function(t){ return t.id === id; }); }
+function infoOf(t, y){ return t.map[String(y)] || { def: null, available: [] }; }
+function statusOf(t, y) {
+  var inf = infoOf(t, y);
+  if (!inf.def) return 'none';
+  return DATA.sources[inf.def].static ? 'static' : 'data';
+}
+function usableYears(t) {
+  var out = [];
+  for (var y = DATA.years.min; y <= DATA.years.max; y++) if (infoOf(t, y).available.length) out.push(y);
+  return out;
+}
+function nearestYear(t, y) {
+  var ys = usableYears(t); var best = ys[0], bd = 1e9;
+  ys.forEach(function(v){ var d = Math.abs(v - y); if (d < bd) { bd = d; best = v; } });
+  return best;
+}
+
+var typeSel = document.getElementById('typeSel');
+var srcSel = document.getElementById('srcSel');
+var scrub = document.getElementById('scrub');
+DATA.types.forEach(function(t){
+  var o = document.createElement('option'); o.value = t.id; o.textContent = t.name; typeSel.appendChild(o);
+});
+
+function apply() {
+  var t = typeOf(state.typeId);
+  var inf = infoOf(t, state.year);
+  var chosen = (state.source && inf.available.indexOf(state.source) >= 0) ? state.source : (inf.def || inf.available[0] || null);
+  state.source = chosen;
+  // kaynak listesi
+  srcSel.innerHTML = '';
+  if (inf.available.length) {
+    inf.available.forEach(function(k){
+      var o = document.createElement('option'); o.value = k; o.textContent = DATA.sources[k].shortLabel + (DATA.sources[k].static ? ' (statik)' : '');
+      if (k === chosen) o.selected = true;
+      srcSel.appendChild(o);
+    });
+    srcSel.disabled = false;
+  } else {
+    var o = document.createElement('option'); o.textContent = 'Kullanılabilir kaynak yok'; srcSel.appendChild(o);
+    srcSel.disabled = true;
+  }
+  // zaman kutusu
+  scrub.min = DATA.years.min; scrub.max = DATA.years.max;
+  if (document.activeElement !== scrub) scrub.value = String(state.year);
+  var pct = DATA.years.max > DATA.years.min ? ((state.year - DATA.years.min) / (DATA.years.max - DATA.years.min)) * 100 : 100;
+  scrub.style.setProperty('--p', pct + '%');
+  document.getElementById('yearBig').textContent = String(state.year);
+  document.getElementById('scaleStart').textContent = String(DATA.years.min);
+  document.getElementById('scaleEnd').textContent = String(DATA.years.max);
+  document.getElementById('scaleMid').textContent = String(Math.round((DATA.years.min + DATA.years.max) / 2));
+  document.getElementById('prevBtn').disabled = state.year <= DATA.years.min;
+  document.getElementById('nextBtn').disabled = state.year >= DATA.years.max;
+  var st = statusOf(t, state.year);
+  var pill = document.getElementById('statusPill');
+  pill.className = 'pill ' + st;
+  pill.textContent = st === 'data' ? 'Veri mevcut' : st === 'static' ? 'Statik referans' : 'Veri yok';
+  // bilgi satırı + katman
+  var info = document.getElementById('srcInfo');
+  if (state.layer) { map.removeLayer(state.layer); state.layer = null; }
+  var empty = document.getElementById('emptyBox');
+  if (!chosen) {
+    var near = nearestYear(t, state.year);
+    document.getElementById('emptyTitle').textContent = state.year + ' için veri yok';
+    document.getElementById('emptyText').textContent = t.name + ' türünde en yakın veri yılı: ' + near;
+    document.getElementById('emptyGo').onclick = function(){ state.year = near; apply(); };
+    empty.hidden = false;
+    info.innerHTML = '<b>Harita türü:</b> ' + t.name + ' — bu yıl için veri yok.';
+    return;
+  }
+  empty.hidden = true;
+  var s = DATA.sources[chosen];
+  var url = 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/' + s.layer + '/default/' + timeFor(chosen, state.year, s) + '/' + s.tms + '/{z}/{y}/{x}.' + s.ext;
+  state.layer = L.tileLayer(url, { minZoom: 6, maxZoom: 12, maxNativeZoom: s.zMax, attribution: 'Uydu görüntüsü: NASA EOSDIS GIBS' });
+  state.layer.addTo(map);
+  info.innerHTML = '<b>Harita türü:</b> ' + t.name + ' — ' + s.label + ' · ' + s.periodLabel + (s.static ? ' · statik referans (yıla özgü değil)' : '') + '<br>Uydu: ' + s.satellite + ' · Çözünürlük: ' + s.resolution + ' · Bantlar: ' + s.bands + (s.note ? '<br>' + s.note : '');
+}
+
+typeSel.addEventListener('change', function(){
+  state.typeId = typeSel.value; state.source = null;
+  var t = typeOf(state.typeId);
+  if (!infoOf(t, state.year).available.length) state.year = nearestYear(t, state.year);
+  apply();
+});
+srcSel.addEventListener('change', function(){ state.source = srcSel.value; apply(); });
+scrub.addEventListener('input', function(){
+  var y = Number(scrub.value);
+  if (y !== state.year) { state.year = y; apply(); }
+});
+document.getElementById('prevBtn').addEventListener('click', function(){ if (state.year > DATA.years.min) { state.year--; apply(); } });
+document.getElementById('nextBtn').addEventListener('click', function(){ if (state.year < DATA.years.max) { state.year++; apply(); } });
+apply();
+</script>
+</body>
+</html>
