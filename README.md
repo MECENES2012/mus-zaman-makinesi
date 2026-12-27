@@ -21,6 +21,12 @@ npm start
 
 Aynı Wi-Fi ağındaki telefondan açmak için sunucunun yazdırdığı ağ adresini kullanın (ör. `http://192.168.1.20:8090`). Portu değiştirmek için ortam değişkeni: `PORT=8080 npm start` (Windows PowerShell: `$env:PORT=8080; npm start`).
 
+## Telefonda açma
+
+**İnternetten (herhangi bir Wi-Fi'den):** <https://mecenes2012.github.io/mus-zaman-makinesi/> — hafif telefon sürümü; harita türü, uydu kaynağı ve zamanı sürükleme çalışır. Yapay zekâ analizi/rapor bu sürümde yoktur (sunucu ister).
+
+**Aynı Wi-Fi'den (tam sürüm):** Bilgisayar ve telefon aynı ağda olmalı; `npm start` çıktısındaki adresi telefondan açın (ör. `http://192.168.1.108:8090`). Telefon bağlanamazsa Windows güvenlik duvarı 8090 portunu engelliyor olabilir: `telefon-izni.ps1` betiğini çalıştırın (yönetici onayı ister) veya `BASLAT.bat`/`npm start` ile başlatın.
+
 ## Kendi 50 harita dosyanızı ekleme
 
 1. Dosyaları `data/user/` klasörüne kopyalayın **veya** uygulamada **Veri Yönetimi** sekmesinden yükleyin/sürükleyin (dosya başına en fazla 512 MB; var olan dosyanın üzerine asla yazılmaz).
